@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+## [0.4.6] - 2026-12-06
+
 ### Security
 
 * Update the transitive dependency `pin-project-lite` from 0.2.18 to 0.2.19 for
@@ -230,7 +232,8 @@ The format is based on [Keep a Changelog], and this project adheres to
 * First release
 
 <!-- next-url -->
-[Unreleased]: https://github.com/gifnksm/souko/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/gifnksm/souko/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/gifnksm/souko/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/gifnksm/souko/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/gifnksm/souko/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/gifnksm/souko/compare/v0.4.2...v0.4.3
