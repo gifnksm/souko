@@ -269,38 +269,38 @@ url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-m
 url_api = "https://api.github.com/repos/bnjbvr/cargo-machete/releases/assets/752026034"
 
 [[tools."github:gifnksm/cargo-sync-rdme"]]
-version = "0.8.7"
+version = "0.8.8"
 backend = "github:gifnksm/cargo-sync-rdme"
-specifiers = ["v0.8.7"]
+specifiers = ["v0.8.8"]
 
 [tools."github:gifnksm/cargo-sync-rdme"."platforms.linux-arm64"]
-checksum = "sha256:7cd6384301a057c451bfc479d4de65d86fd8b28218f6438aafd60bdacf73dfc6"
-url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.7/cargo-sync-rdme-v0.8.7-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/808121505"
+checksum = "sha256:1dfa6a0f7a8c19fa4a60c652bb1f08ecffdf03288aa8a12573b7ad63450bdd4c"
+url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.8/cargo-sync-rdme-v0.8.8-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/839995487"
 provenance = "github-attestations"
 
 [tools."github:gifnksm/cargo-sync-rdme"."platforms.linux-x64"]
-checksum = "sha256:300e1a89dd85f8cefaa509ebe5a49e5251c8760dbaf91200fd2165992bb5d990"
-url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.7/cargo-sync-rdme-v0.8.7-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/808121533"
+checksum = "sha256:3ec5c5fdde6eeb1cccd52beaf03703e235b635680dae0082e1adb3510bd1dae8"
+url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.8/cargo-sync-rdme-v0.8.8-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/839995519"
 provenance = "github-attestations"
 
 [tools."github:gifnksm/cargo-sync-rdme"."platforms.macos-arm64"]
-checksum = "sha256:81f522805ef3781e7e70ef1e0ab01eda166db332d5da5e99bff3b44587a7fec9"
-url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.7/cargo-sync-rdme-v0.8.7-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/808121504"
+checksum = "sha256:6e3a878af29fce35a2c04b4bb8b492c406d456305dad119dc1c40a854e68a6a5"
+url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.8/cargo-sync-rdme-v0.8.8-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/839995486"
 provenance = "github-attestations"
 
 [tools."github:gifnksm/cargo-sync-rdme"."platforms.windows-arm64"]
-checksum = "sha256:b1704e542469ba551428b9026abc26ae0fb9084a0378ba169733516539f87533"
-url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.7/cargo-sync-rdme-v0.8.7-aarch64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/808121507"
+checksum = "sha256:de1d03077e6ad64c765f2a01911a4748831a452be726c48b85b31e149d8da478"
+url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.8/cargo-sync-rdme-v0.8.8-aarch64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/839995485"
 provenance = "github-attestations"
 
 [tools."github:gifnksm/cargo-sync-rdme"."platforms.windows-x64"]
-checksum = "sha256:f2ada6962f92e2acef3f87ba9745572565e9265be88ed61c3ce5b176eadd932b"
-url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.7/cargo-sync-rdme-v0.8.7-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/808121511"
+checksum = "sha256:b54acfdf61eca3b55895ea52be10ccd7281cb6ea554307da91e3bb1f9f445464"
+url = "https://github.com/gifnksm/cargo-sync-rdme/releases/download/v0.8.8/cargo-sync-rdme-v0.8.8-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/gifnksm/cargo-sync-rdme/releases/assets/839995484"
 provenance = "github-attestations"
 
 [[tools."github:rust-secure-code/cargo-auditable"]]
