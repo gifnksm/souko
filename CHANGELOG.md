@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+## [0.4.7] - 2026-12-12
+
 ### Security
 
 * Update `serde_json` from 1.0.154 to 1.0.157 to resolve three audit findings.
@@ -257,7 +259,8 @@ The format is based on [Keep a Changelog], and this project adheres to
 * First release
 
 <!-- next-url -->
-[Unreleased]: https://github.com/gifnksm/souko/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/gifnksm/souko/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/gifnksm/souko/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/gifnksm/souko/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/gifnksm/souko/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/gifnksm/souko/compare/v0.4.3...v0.4.4
