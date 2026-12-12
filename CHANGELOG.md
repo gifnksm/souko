@@ -12,6 +12,31 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+### Security
+
+* Update `serde_json` from 1.0.154 to 1.0.157 to resolve three audit findings.
+  The affected code paths were unreachable in `souko` v0.4.6.
+  * [RUSTSEC-2026-0649] allowed invalid JSON when deserializing a map into
+    `RawValue`. The optional `raw_value` feature was disabled.
+  * [RUSTSEC-2026-0650] allowed JSON deserialized into `serde_json::Value` to
+    bypass the nesting limit and overflow the stack. The affected path requires
+    the optional `raw_value` feature, which was disabled in v0.4.6. `souko`
+    deserializes repository cache files directly into the typed `JsonCache`
+    struct and creates `Value` only by serializing Rust data for templates.
+  * [RUSTSEC-2026-0659] could cause undefined behavior through an invalid UTF-8
+    error message when reading a non-ASCII JSON key into a map with boolean
+    keys. The repository cache maps use strings and paths as keys.
+* Update `serde`, `serde_core`, and `serde_derive` from 1.0.229 to 1.0.230 in
+  `Cargo.lock` to remove the yanked versions. Cargo's fallback resolver could
+  select 1.0.229 on Rust versions older than 1.71, where the dependency chain
+  failed to build. `souko` v0.4.6 already required Rust 1.94.0, so supported
+  builds were unaffected. See [serde-rs/serde#3088].
+
+[RUSTSEC-2026-0649]: https://rustsec.org/advisories/RUSTSEC-2026-0649.html
+[RUSTSEC-2026-0650]: https://rustsec.org/advisories/RUSTSEC-2026-0650.html
+[RUSTSEC-2026-0659]: https://rustsec.org/advisories/RUSTSEC-2026-0659.html
+[serde-rs/serde#3088]: https://github.com/serde-rs/serde/issues/3088
+
 ## [0.4.6] - 2026-12-06
 
 ### Security
