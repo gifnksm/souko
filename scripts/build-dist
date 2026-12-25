@@ -7,7 +7,7 @@ BUILD_DIR="target/dist-build"
 
 ROOT_PACKAGE="souko"
 DIST_PACKAGES=("souko")
-DIST_FEATURES="vendored-libgit2,vendored-openssl"
+DIST_FEATURES="vendored-libgit2"
 declare -A PACKAGE_BUILD_OPTIONS=(
     ["souko"]="--features ${DIST_FEATURES}"
 )

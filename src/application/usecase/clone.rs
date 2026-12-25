@@ -33,7 +33,8 @@ impl CloneUsecase {
 
         let dir_editor = Arc::clone(&self.dir_editor);
         let mut workdir = WorkdirGuard::create(dir_editor, clone_path)?;
-        self.repo_clone.clone_repo(query.url(), clone_path, bare)?;
+        self.repo_clone
+            .clone_repo(query.clone_source(), clone_path, bare)?;
         workdir.persist()?;
 
         Ok(())

@@ -14,6 +14,7 @@ use super::{scheme::Scheme, template::Template};
 #[derive(Debug, Clone)]
 pub(crate) struct Query {
     original_query: String,
+    clone_source: String,
     url: Url,
 }
 
@@ -24,6 +25,11 @@ pub(crate) enum ParseError {
         original_query: String,
         expanded_query: String,
         source: url::ParseError,
+    },
+    #[error("unsupported repository URL syntax {}", ErrorDisplayHelper { original_query, expanded_query })]
+    UnsupportedUrlSyntax {
+        original_query: String,
+        expanded_query: String,
     },
     #[error("no scheme specified {}", ErrorDisplayHelper { original_query, expanded_query })]
     NoSchemeSpecified {
@@ -85,6 +91,7 @@ impl Query {
         let mut visited_scheme = HashSet::new();
 
         let original_query = query.to_string();
+        let mut scp_like_source = None;
         let mut query = query.to_string();
         loop {
             if url_schemes.iter().any(|scheme| query.starts_with(scheme)) {
@@ -112,6 +119,7 @@ impl Query {
 
                 return Ok(Self {
                     original_query,
+                    clone_source: scp_like_source.unwrap_or(query),
                     url,
                 });
             }
@@ -138,8 +146,18 @@ impl Query {
                     continue;
                 }
 
-                // unknown scheme, assume it's a scp-like syntax
-                query = format!("ssh://{scheme}/{rest}");
+                // Git recognizes scheme://, transport::, and paths with a
+                // slash before the colon separately from SCP-like syntax.
+                if rest.starts_with("//") || rest.starts_with(':') || scheme.contains('/') {
+                    return Err(ParseError::UnsupportedUrlSyntax {
+                        original_query,
+                        expanded_query: query,
+                    });
+                }
+
+                let ssh_url = format!("ssh://{scheme}/{rest}");
+                scp_like_source = Some(query);
+                query = ssh_url;
                 continue;
             }
 
@@ -158,6 +176,10 @@ impl Query {
 
     pub(crate) fn original_query(&self) -> &str {
         &self.original_query
+    }
+
+    pub(crate) fn clone_source(&self) -> &str {
+        &self.clone_source
     }
 
     pub(crate) fn url(&self) -> &Url {
@@ -182,18 +204,45 @@ mod tests {
 
         let query = Query::parse("ssh://github.com:22/gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "ssh://github.com/gifnksm/souko.git");
+        assert_eq!(
+            query.clone_source(),
+            "ssh://github.com:22/gifnksm/souko.git"
+        );
 
         let query = Query::parse("https://github.com/gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://github.com/gifnksm/souko.git");
 
         let query = Query::parse("https://github.com:443/gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://github.com/gifnksm/souko.git");
+        assert_eq!(
+            query.clone_source(),
+            "https://github.com:443/gifnksm/souko.git"
+        );
 
         let query = Query::parse("git@github.com:gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "ssh://git@github.com/gifnksm/souko.git");
 
         let err = Query::parse("gifnksm/souko", &option).unwrap_err();
         assert_eq!(err.to_string(), "no scheme specified `gifnksm/souko`");
+    }
+
+    #[test]
+    fn test_scp_like_syntax() {
+        let option = ParseOption::default();
+        let source = "git@example.com:/project.git";
+        let query = Query::parse(source, &option).unwrap();
+        assert_eq!(query.clone_source(), source);
+
+        for source in [
+            "file:///tmp/project.git",
+            "transport::project.git",
+            "./dir:project.git",
+        ] {
+            assert!(matches!(
+                Query::parse(source, &option),
+                Err(ParseError::UnsupportedUrlSyntax { .. })
+            ));
+        }
     }
 
     #[test]
@@ -218,21 +267,27 @@ mod tests {
 
         let query = Query::parse("ssh://github.com/gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "ssh://github.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "ssh://github.com/gifnksm/souko.git");
 
         let query = Query::parse("https://github.com/gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://github.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "https://github.com/gifnksm/souko.git");
 
         let query = Query::parse("git@github.com:gifnksm/souko.git", &option).unwrap();
         assert_eq!(query.url.as_str(), "ssh://git@github.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "git@github.com:gifnksm/souko.git");
 
         let query = Query::parse("gh:gifnksm/souko", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://github.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "https://github.com/gifnksm/souko.git");
 
         let query = Query::parse("gl:gifnksm/souko", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://gitlab.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "https://gitlab.com/gifnksm/souko.git");
 
         let query = Query::parse("gifnksm/souko", &option).unwrap();
         assert_eq!(query.url.as_str(), "https://github.com/gifnksm/souko.git");
+        assert_eq!(query.clone_source, "https://github.com/gifnksm/souko.git");
     }
 
     #[test]

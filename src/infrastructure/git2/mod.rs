@@ -1,4 +1,3 @@
-pub(in crate::infrastructure) use self::{repo_clone::*, repo_probe::*};
+pub(in crate::infrastructure) use self::repo_probe::*;
 
-mod repo_clone;
 mod repo_probe;

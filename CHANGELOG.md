@@ -12,6 +12,18 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+### Changed
+
+* **(Breaking)** `souko clone` now requires `git` on `PATH`. It uses `git clone`
+  to honor your Git and SSH settings, use your credential helpers, and display
+  Git's clone progress in the terminal.
+
+### Removed
+
+* **(Breaking)** Remove the `vendored-openssl` Cargo feature. Souko's Cargo
+  dependencies no longer include OpenSSL. Drop `vendored-openssl` from any build
+  commands that enable it.
+
 ## [0.4.7] - 2026-12-12
 
 ### Security
