@@ -59,7 +59,7 @@ custom_debug_derive = "0.6.2"
 derive_more = { version = "2.1.1", features = ["is_variant"] }
 directories = "6.0.0"
 dunce = "1.0.5"
-git2 = { version = "0.21.0" }
+git2 = { version = "0.22.0" }
 jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
 regex = "1.13.2"
 remove_dir_all = "1.0.0"
