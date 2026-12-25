@@ -1,7 +1,7 @@
 use crate::domain::model::path_buf_pair::PathBufPair;
 
 /// Source of an application input parameter.
-#[derive(Debug, Clone, derive_more::IsVariant)]
+#[derive(Debug, Clone)]
 pub(in crate::cli) enum AppParamSource {
     /// Value provided through a clap argument source.
     ///
@@ -12,6 +12,17 @@ pub(in crate::cli) enum AppParamSource {
     ConfigurationFile { path: PathBufPair },
     /// Value synthesized by the application when the user did not provide one.
     ImplicitDefault,
+}
+
+impl AppParamSource {
+    #[cfg(test)]
+    pub(in crate::cli) fn is_configuration_file(&self) -> bool {
+        matches!(self, AppParamSource::ConfigurationFile { .. })
+    }
+
+    pub(in crate::cli) fn is_implicit_default(&self) -> bool {
+        matches!(self, AppParamSource::ImplicitDefault)
+    }
 }
 
 #[derive(Debug, Clone)]
