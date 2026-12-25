@@ -2,7 +2,7 @@
 name = "souko"
 version = "0.4.7"
 edition = "2024"
-rust-version = "1.94.0"
+rust-version = "1.95"
 description = "A simple command line utility that provides an easy way to organize clones of remote git repositories"
 readme = "README.md"
 repository = "https://github.com/gifnksm/souko"
@@ -16,7 +16,6 @@ badges = {
   maintenance = true,
   license = { link = "#license" },
   crates-io = true,
-  rust-version = true,
   github-actions = { workflows = "ci.yml" },
   codecov = true,
 }
@@ -47,7 +46,6 @@ maintenance = { status = "actively-developed" }
 
 [features]
 default = []
-vendored-libgit2 = ["git2/vendored-libgit2"]
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive", "env"] }
@@ -59,7 +57,7 @@ custom_debug_derive = "0.6.2"
 derive_more = { version = "2.1.1", features = ["is_variant"] }
 directories = "6.0.0"
 dunce = "1.0.5"
-git2 = { version = "0.21.0" }
+gix-discover = { version = "0.58.0", features = ["sha1", "sha256"] }
 jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
 regex = "1.13.2"
 remove_dir_all = "1.0.0"

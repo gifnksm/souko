@@ -12,17 +12,26 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+### Added
+
+* `souko list` now detects SHA-256 repositories.
+
 ### Changed
 
 * **(Breaking)** `souko clone` now requires `git` on `PATH`. It uses `git clone`
   to honor your Git and SSH settings, use your credential helpers, and display
   Git's clone progress in the terminal.
+* Switch repository detection to `gix-discover`, removing the libgit2 build
+  dependency.
+* Minimum Supported Rust Version (MSRV) bumped to 1.95 (was 1.94.0)
 
 ### Removed
 
 * **(Breaking)** Remove the `vendored-openssl` Cargo feature. Souko's Cargo
   dependencies no longer include OpenSSL. Drop `vendored-openssl` from any build
   commands that enable it.
+* **(Breaking)** Remove the `vendored-libgit2` Cargo feature. Drop it from any
+  build commands that enable it.
 
 ## [0.4.7] - 2026-12-12
 
