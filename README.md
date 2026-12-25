@@ -29,6 +29,10 @@ souko clone https://github.com/gifnksm/souko
 # => creates local clone at ~/.local/share/souko/root/github.com/gifnksm/souko
 ```
 
+Use `souko clone --bare` to clone without a working tree. The destination
+directory ends in `.git`. To include bare repositories in `souko list`, set
+`include_bare_repo = true` for the root in your configuration.
+
 You can also list all repositories that have been cloned.
 
 ```console

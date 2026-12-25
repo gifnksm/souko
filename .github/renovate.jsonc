@@ -32,6 +32,12 @@
       "separateMajorMinor": false
     },
     {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["gix-*"],
+      "groupName": "gix crates",
+      "separateMajorMinor": false
+    },
+    {
       "description": "Disable mise lock file maintenance",
       "matchManagers": ["mise"],
       "matchUpdateTypes": ["lockFileMaintenance"],

@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, process::Command};
 
 use assert_cmd::prelude::*;
 use assert_fs::{TempDir, fixture::ChildPath, prelude::*};
@@ -62,6 +62,58 @@ fn clone_and_list() {
             .unwrap()
             .display()
         ));
+}
+
+#[test]
+fn clone_bare_creates_bare_repository_with_git_suffix() {
+    let home = TempDir::new().unwrap();
+    let source = home.child("source");
+    Command::new("git")
+        .args(["init", "--bare"])
+        .arg(source.path())
+        .assert()
+        .success();
+
+    let url = "https://example.com/owner/repo";
+    common::souko_cmd(home.path())
+        .env("GIT_CONFIG_COUNT", "2")
+        .env(
+            "GIT_CONFIG_KEY_0",
+            format!("url.{}.insteadOf", source.path().display()),
+        )
+        .env("GIT_CONFIG_VALUE_0", url)
+        .env("GIT_CONFIG_KEY_1", "protocol.file.allow")
+        .env("GIT_CONFIG_VALUE_1", "always")
+        .args(["clone", "--bare", url])
+        .assert()
+        .success();
+
+    let clone = data_local_dir(&home).child("root/example.com/owner/repo.git");
+    Command::new("git")
+        .current_dir(clone.path())
+        .args(["rev-parse", "--is-bare-repository"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("true"));
+}
+
+#[test]
+fn clone_reports_invalid_destination_as_query_error() {
+    let home = TempDir::new().unwrap();
+
+    common::souko_cmd(home.path())
+        .args(["clone", "https://example.com/owner/..git"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("invalid query"))
+        .stderr(predicate::str::contains(
+            "invalid repository directory name",
+        ))
+        .stderr(predicate::str::contains("cloning ").not());
+
+    data_local_dir(&home)
+        .child("root/example.com")
+        .assert(predicate::path::missing());
 }
 
 #[test]
