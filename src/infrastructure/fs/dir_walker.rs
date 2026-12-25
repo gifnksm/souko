@@ -1,4 +1,5 @@
 use std::{
+    fmt,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -26,12 +27,21 @@ impl DirWalker for FsDirWalker {
     }
 }
 
-#[derive(custom_debug_derive::Debug)]
 pub(super) struct FsDirEntries {
     root: Arc<CanonicalRoot>,
     iter: walkdir::IntoIter,
-    #[debug(skip)]
     filter: Option<FilterPredicate>,
+}
+
+impl fmt::Debug for FsDirEntries {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { root, iter, filter } = self;
+        f.debug_struct("FsDirEntries")
+            .field("root", &root)
+            .field("iter", &iter)
+            .field("filter", &filter.as_ref().map(|_| "Some(FilterPredicate)"))
+            .finish()
+    }
 }
 
 impl FsDirEntries {
