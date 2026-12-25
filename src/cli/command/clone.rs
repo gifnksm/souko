@@ -12,8 +12,6 @@ pub(super) fn dispatch(global_ctx: &GlobalContext, clone_ctx: &CloneContext) -> 
     let root_context = clone_ctx.root_context();
     let query = clone_ctx.query();
 
-    let bare = false;
-
     message::info!(
         "cloning {} into {}",
         query.original_query(),
@@ -23,7 +21,7 @@ pub(super) fn dispatch(global_ctx: &GlobalContext, clone_ctx: &CloneContext) -> 
     global_ctx
         .usecases()
         .clone()
-        .clone_repo(root_context.value().root(), query, bare)
+        .clone_repo(root_context.value().root(), query, clone_ctx.bare())
         .map_err(|e| eyre!(e))
         .wrap_err("failed to clone repository")?;
 

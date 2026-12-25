@@ -4,6 +4,10 @@ pub(in crate::cli) struct CloneArgs {
     #[arg(long = "root")]
     root_name: Option<String>,
 
+    /// Clone a bare repository without a working tree
+    #[arg(long)]
+    bare: bool,
+
     /// Git repository to clone repository from
     ///
     /// Following formats are supported:
@@ -22,6 +26,10 @@ pub(in crate::cli) struct CloneArgs {
 impl CloneArgs {
     pub(in crate::cli) fn root_name(&self) -> Option<&str> {
         self.root_name.as_deref()
+    }
+
+    pub(in crate::cli) fn bare(&self) -> bool {
+        self.bare
     }
 
     pub(in crate::cli) fn query(&self) -> &str {

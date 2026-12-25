@@ -71,7 +71,7 @@ impl QueryContext {
 
 #[cfg(test)]
 mod tests {
-    use crate::cli::config::Config;
+    use crate::{cli::config::Config, domain::model::query::Query};
 
     use super::*;
 
@@ -100,16 +100,14 @@ mod tests {
             Some(&"gitlab".parse().unwrap())
         );
 
-        let query =
-            crate::domain::model::query::Query::parse("github:gifnksm/souko", option).unwrap();
-        assert_eq!(query.url().as_str(), "https://example.com/gifnksm/souko");
+        let query = Query::parse("github:gifnksm/souko", option, false).unwrap();
+        assert_eq!(query.clone_source(), "https://example.com/gifnksm/souko");
 
-        let query =
-            crate::domain::model::query::Query::parse("sourcehut:gifnksm/souko", option).unwrap();
-        assert_eq!(query.url().as_str(), "https://git.sr.ht/~gifnksm/souko");
+        let query = Query::parse("sourcehut:gifnksm/souko", option, false).unwrap();
+        assert_eq!(query.clone_source(), "https://git.sr.ht/~gifnksm/souko");
 
-        let query = crate::domain::model::query::Query::parse("gl:gifnksm/souko", option).unwrap();
-        assert_eq!(query.url().as_str(), "https://gitlab.com/gifnksm/souko.git");
+        let query = Query::parse("gl:gifnksm/souko", option, false).unwrap();
+        assert_eq!(query.clone_source(), "https://gitlab.com/gifnksm/souko.git");
     }
 
     #[test]
@@ -125,10 +123,10 @@ mod tests {
 
         assert_eq!(option.default_scheme, Some("gh".parse().unwrap()));
 
-        let query = crate::domain::model::query::Query::parse("gh:gifnksm/souko", option).unwrap();
-        assert_eq!(query.url().as_str(), "https://github.com/gifnksm/souko.git");
+        let query = Query::parse("gh:gifnksm/souko", option, false).unwrap();
+        assert_eq!(query.clone_source(), "https://github.com/gifnksm/souko.git");
 
-        let query = crate::domain::model::query::Query::parse("gl:gifnksm/souko", option).unwrap();
-        assert_eq!(query.url().as_str(), "https://gitlab.com/gifnksm/souko.git");
+        let query = Query::parse("gl:gifnksm/souko", option, false).unwrap();
+        assert_eq!(query.clone_source(), "https://gitlab.com/gifnksm/souko.git");
     }
 }

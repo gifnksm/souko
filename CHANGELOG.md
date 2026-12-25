@@ -12,6 +12,20 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased] - ReleaseDate
 
+### Added
+
+* Add a `--bare` option to `souko clone`.
+
+### Changed
+
+* Minimum Supported Rust Version (MSRV) bumped to 1.96 (was 1.95)
+* HTTP(S) clone URLs now require ASCII hostnames. Use Punycode for
+  internationalized domain names.
+* `souko clone` now uses decoded URL paths for local directory names, so names
+  like `日本語` are stored as written. HTTP(S) query strings and fragments are
+  omitted from the destination path.
+* `souko clone` now rejects repository URLs with `..` path segments.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
