@@ -1,7 +1,5 @@
 use std::{fs, io, path::Path};
 
-use remove_dir_all::remove_dir_contents;
-
 use crate::domain::port::dir_editor::{DirEditor, EnsureDirExistError};
 
 #[derive(Debug)]
@@ -46,20 +44,23 @@ impl DirEditor for FsDirEditor {
         Ok(removed)
     }
 
-    fn ensure_dir_empty(
+    fn ensure_dir_removed_all(
         &self,
         path: &Path,
     ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
-        let mut dirs = path.read_dir()?;
-        let is_empty = dirs.next().is_none();
-        if is_empty {
-            return Ok(false);
-        }
-        drop(dirs);
-
-        remove_dir_contents(path)?;
-
-        Ok(true)
+        let removed = match fs::remove_dir_all(path) {
+            Ok(()) => true,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                if let Some(parent) = path.parent()
+                    && parent.is_dir()
+                {
+                    return Ok(false);
+                }
+                return Err(err.into());
+            }
+            Err(err) => return Err(err.into()),
+        };
+        Ok(removed)
     }
 }
 
@@ -207,15 +208,12 @@ mod tests {
     }
 
     #[test]
-    fn ensure_dir_empty() {
+    fn ensure_dir_removed_all() {
         let test_dir = TempDir::new().unwrap();
 
-        let normal_dir1 = test_dir.child("normal_dir/newdir1");
-        normal_dir1.create_dir_all().unwrap();
-        normal_dir1.child("file").touch().unwrap();
-        let normal_dir2 = test_dir.child("normal_dir/newdir2");
-        normal_dir2.create_dir_all().unwrap();
-        normal_dir2.child("file").touch().unwrap();
+        let non_empty_dir = test_dir.child("normal_dir/non_empty_dir");
+        non_empty_dir.child("nested").create_dir_all().unwrap();
+        non_empty_dir.child("nested/file").touch().unwrap();
 
         let empty_dir = test_dir.child("empty_dir");
         empty_dir.create_dir_all().unwrap();
@@ -233,28 +231,28 @@ mod tests {
 
         // Test postcondition
         let call = |path: &Path| {
-            let res = dir_editor.ensure_dir_empty(path);
+            let res = dir_editor.ensure_dir_removed_all(path);
             if res.is_ok() {
-                assert!(path.is_dir());
-                assert!(path.read_dir().unwrap().next().is_none());
+                assert!(path.parent().unwrap().is_dir());
+                assert!(!path.try_exists().unwrap());
             }
             res
         };
 
-        // Tests the properties described in the doc comment of `DirEditor::ensure_dir_removed`
+        // Tests the properties described in the doc comment of `DirEditor::ensure_dir_removed_all`
 
-        // Returns `true` if the contents of the directory were removed by this function call
-        assert!(call(&normal_dir1).unwrap());
-        assert!(call(&normal_dir2).unwrap());
+        // Returns `true` if this call removed the directory
+        assert!(call(&non_empty_dir).unwrap());
+        assert!(call(&empty_dir).unwrap());
 
-        // Returns `false` if the directory is already empty
-        assert!(!call(&normal_dir1).unwrap());
-        assert!(!call(&normal_dir2).unwrap());
+        // Returns `false` if the target is absent and its parent exists
+        assert!(!call(&non_empty_dir).unwrap());
         assert!(!call(&empty_dir).unwrap());
+        assert!(!call(&not_exist).unwrap());
 
-        // Returns `Err` if `path` is not a directory or does not exist
+        // Returns `Err` if `path` is a regular file or its parent is missing
         assert!(call(&not_a_directory).is_err());
-        assert!(call(&not_exist).is_err());
+        assert!(call(&not_exist.child("child")).is_err());
 
         // Returns `Err` if the user does not have permission to remove the contents of the directory
         #[cfg(unix)]
