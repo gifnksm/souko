@@ -46,20 +46,20 @@ pub(crate) trait DirEditor: Debug {
         path: &Path,
     ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
 
-    /// Removes the contents of the directory if they exist.
+    /// Recursively removes the directory and its contents if it exists.
     ///
-    /// Returns `true` if the contents of the directory were removed by this function
-    /// call, or `false` if the directory is already empty.
+    /// Returns `true` if this call removed the directory, or `false` if the target is
+    /// already absent and its parent directory exists.
     ///
     /// # Errors
     ///
     /// This function returns an error in the following situations, but is not limited
     /// to just these cases:
     ///
-    /// * The given `path` is not a directory or does not exist.
-    /// * The user does not have permission to remove the contents of the directory at
-    ///   the given `path`.
-    fn ensure_dir_empty(
+    /// * The given `path` is a regular file.
+    /// * The parent of the given `path` does not exist.
+    /// * The user does not have permission to remove the directory or its contents.
+    fn ensure_dir_removed_all(
         &self,
         path: &Path,
     ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;

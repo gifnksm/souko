@@ -64,9 +64,9 @@ impl WorkdirGuard {
 impl Drop for WorkdirGuard {
     fn drop(&mut self) {
         if self.erase_leaf_content
-            && let Some(leaf_path) = self.created_dirs.last()
+            && let Some(leaf_path) = self.created_dirs.pop()
         {
-            let res = self.dir_editor.ensure_dir_empty(leaf_path);
+            let res = self.dir_editor.ensure_dir_removed_all(&leaf_path);
             if res.is_err() {
                 return;
             }
