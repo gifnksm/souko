@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog], and this project adheres to
 ### Added
 
 * `souko list` now detects SHA-256 repositories.
+* Publish statically linked musl binaries for x86-64 and ARM64 Linux.
 
 ### Changed
 
