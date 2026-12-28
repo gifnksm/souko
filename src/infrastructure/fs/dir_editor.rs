@@ -12,6 +12,13 @@ impl FsDirEditor {
 }
 
 impl DirEditor for FsDirEditor {
+    fn is_dir_empty(
+        &self,
+        path: &Path,
+    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+        Ok(fs::read_dir(path)?.next().transpose()?.is_none())
+    }
+
     fn ensure_dir_exist(&self, path: &Path) -> Result<bool, EnsureDirExistError> {
         match fs::create_dir(path) {
             Ok(()) => Ok(true),

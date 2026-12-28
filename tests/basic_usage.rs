@@ -75,6 +75,9 @@ fn clone_bare_creates_bare_repository_with_git_suffix() {
         .success();
 
     let url = "https://example.com/owner/repo";
+    let clone = data_local_dir(&home).child("root/example.com/owner/repo.git");
+    clone.create_dir_all().unwrap();
+
     common::souko_cmd(home.path())
         .env("GIT_CONFIG_COUNT", "2")
         .env(
@@ -88,13 +91,27 @@ fn clone_bare_creates_bare_repository_with_git_suffix() {
         .assert()
         .success();
 
-    let clone = data_local_dir(&home).child("root/example.com/owner/repo.git");
     Command::new("git")
         .current_dir(clone.path())
         .args(["rev-parse", "--is-bare-repository"])
         .assert()
         .success()
         .stdout(predicate::str::contains("true"));
+
+    common::souko_cmd(home.path())
+        .env("GIT_ALLOW_PROTOCOL", "file")
+        .args(["clone", "--bare", url])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("already cloned"));
+
+    // The .git suffix resolves to the same bare destination.
+    common::souko_cmd(home.path())
+        .env("GIT_ALLOW_PROTOCOL", "file")
+        .args(["clone", "--bare", "https://example.com/owner/repo.git"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("origin URL does not match"));
 }
 
 #[test]

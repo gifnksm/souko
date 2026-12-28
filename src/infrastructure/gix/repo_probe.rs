@@ -3,7 +3,7 @@ use std::path::Path;
 use gix_discover::repository::Kind;
 
 use crate::domain::{
-    model::{path_buf_pair::PathBufPair, path_like::PathLike},
+    model::path_like::PathLike,
     port::repo_probe::{RepoProbe, RepoProbeError, RepoProbeResult},
 };
 
@@ -29,9 +29,7 @@ impl RepoProbe for GixRepoProbe {
                 is_bare: kind.is_bare(),
             });
         }
-        Err(RepoProbeError::NotARepo {
-            path: PathBufPair::new(path),
-        })
+        Err(RepoProbeError::NotARepo)
     }
 }
 
