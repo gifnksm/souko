@@ -1,16 +1,16 @@
 use std::{fmt::Debug, path::Path};
 
-use crate::domain::model::{path_buf_pair::PathBufPair, root::CanonicalRoot};
+use crate::{
+    domain::model::{path_buf_pair::PathBufPair, root::CanonicalRoot},
+    error::BoxedError,
+};
 
 pub(crate) trait DirWalker: Debug {
-    fn entries(
-        &self,
-        root: &CanonicalRoot,
-    ) -> Result<Box<dyn DirEntries>, Box<dyn std::error::Error>>;
+    fn entries(&self, root: &CanonicalRoot) -> Result<Box<dyn DirEntries>, BoxedError>;
 }
 
 pub(crate) trait DirEntries:
-    Debug + Iterator<Item = Result<Box<dyn DirEntry>, Box<dyn std::error::Error>>>
+    Debug + Iterator<Item = Result<Box<dyn DirEntry>, BoxedError>>
 {
     fn skip_subdir(&mut self);
     fn filter_entry(&mut self, filter: FilterPredicate);

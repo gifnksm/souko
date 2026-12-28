@@ -3,15 +3,15 @@ use std::sync::Arc;
 use crate::domain::port::{repo_origin::RepoOrigin, repo_probe::RepoProbe};
 
 use self::{
-    clone_repo::RepoClone, dir_editor::DirEditor, dir_walker::DirWalker,
-    path_canonicalizer::PathCanonicalizer, repo_cache::RepoCache,
+    dir_editor::DirEditor, dir_walker::DirWalker, path_canonicalizer::PathCanonicalizer,
+    repo_cache::RepoCache, repo_clone::RepoClone,
 };
 
-pub(crate) mod clone_repo;
 pub(crate) mod dir_editor;
 pub(crate) mod dir_walker;
 pub(crate) mod path_canonicalizer;
 pub(crate) mod repo_cache;
+pub(crate) mod repo_clone;
 pub(crate) mod repo_origin;
 pub(crate) mod repo_probe;
 

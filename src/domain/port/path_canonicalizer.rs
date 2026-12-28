@@ -1,13 +1,16 @@
 use std::{fmt::Debug, path::PathBuf};
 
-use crate::domain::model::{path_buf_pair::PathBufPair, path_like::PathLike};
+use crate::{
+    domain::model::{path_buf_pair::PathBufPair, path_like::PathLike},
+    error::BoxedError,
+};
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum PathCanonicalizerError {
     #[error("path not found: {}", path.display())]
     PathNotFound { path: PathBufPair },
     #[error(transparent)]
-    Backend(#[from] Box<dyn std::error::Error>),
+    Backend(#[from] BoxedError),
 }
 
 pub(crate) trait PathCanonicalizer: Debug {

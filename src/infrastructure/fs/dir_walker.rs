@@ -4,9 +4,12 @@ use std::{
     sync::Arc,
 };
 
-use crate::domain::{
-    model::{path_buf_pair::PathBufPair, path_like::PathLike, root::CanonicalRoot},
-    port::dir_walker::{DirEntries, DirEntry, DirWalker, FilterPredicate},
+use crate::{
+    domain::{
+        model::{path_buf_pair::PathBufPair, path_like::PathLike, root::CanonicalRoot},
+        port::dir_walker::{DirEntries, DirEntry, DirWalker, FilterPredicate},
+    },
+    error::BoxedError,
 };
 
 #[derive(Debug)]
@@ -19,10 +22,7 @@ impl FsDirWalker {
 }
 
 impl DirWalker for FsDirWalker {
-    fn entries(
-        &self,
-        root: &CanonicalRoot,
-    ) -> Result<Box<dyn DirEntries>, Box<dyn std::error::Error>> {
+    fn entries(&self, root: &CanonicalRoot) -> Result<Box<dyn DirEntries>, BoxedError> {
         Ok(Box::new(FsDirEntries::new(root)))
     }
 }
@@ -83,7 +83,7 @@ enum Error {
 }
 
 impl Iterator for FsDirEntries {
-    type Item = Result<Box<dyn DirEntry>, Box<dyn std::error::Error>>;
+    type Item = Result<Box<dyn DirEntry>, BoxedError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {

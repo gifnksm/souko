@@ -6,12 +6,13 @@ use crate::{
         model::{path_buf_pair::PathBufPair, path_like::PathLike as _, query::Query, root::Root},
         port::{
             Ports,
-            clone_repo::RepoClone,
             dir_editor::DirEditor,
+            repo_clone::RepoClone,
             repo_origin::RepoOrigin,
             repo_probe::{RepoProbe, RepoProbeError},
         },
     },
+    error::BoxedError,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -20,14 +21,14 @@ pub(crate) enum CloneUsecaseError {
     CreateCloneDestinationDir {
         path: PathBufPair,
         #[source]
-        source: Box<dyn std::error::Error + Send + Sync + 'static>,
+        source: BoxedError,
     },
     #[error("clone destination directory already exists and is not a git repository: {}", path.display())]
     ExistingDestinationDirIsNotARepo { path: PathBufPair },
     #[error("cannot probe existing clone destination directory: {}", path.display())]
     CannotProbeExistingDestinationDir {
         path: PathBufPair,
-        source: Box<dyn std::error::Error + Send + Sync + 'static>,
+        source: BoxedError,
     },
     #[error(
         "clone destination directory already exists and is a git repository, but its type (bare or non-bare) does not match the expected type"
@@ -39,7 +40,7 @@ pub(crate) enum CloneUsecaseError {
     )]
     MismatchedExistingDestinationDirOrigin,
     #[error(transparent)]
-    CloneRepo(Box<dyn std::error::Error + Send + Sync + 'static>),
+    CloneRepo(BoxedError),
 }
 
 #[derive(Debug)]

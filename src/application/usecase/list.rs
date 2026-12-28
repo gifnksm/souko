@@ -18,6 +18,7 @@ use crate::{
         },
         service::repo_scan::{OwnedEntry, RepoScanService, Repos},
     },
+    error::BoxedError,
     util::error::FormatErrorChain as _,
 };
 
@@ -60,7 +61,7 @@ pub(crate) enum ListUsecaseError {
         source: PathCanonicalizerError,
     },
     #[error(transparent)]
-    Backend(#[from] Box<dyn std::error::Error>),
+    Backend(#[from] BoxedError),
 }
 
 #[derive(Debug)]

@@ -4,7 +4,10 @@ use std::{
     string::FromUtf8Error,
 };
 
-use crate::domain::{model::path_like::PathLike, port::repo_origin::RepoOrigin};
+use crate::{
+    domain::{model::path_like::PathLike, port::repo_origin::RepoOrigin},
+    error::BoxedError,
+};
 
 #[derive(Debug)]
 pub(in crate::infrastructure) struct GitCliRepoOrigin {}
@@ -32,10 +35,7 @@ enum Error {
 }
 
 impl RepoOrigin for GitCliRepoOrigin {
-    fn origin(
-        &self,
-        path: &dyn PathLike,
-    ) -> Result<Option<String>, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn origin(&self, path: &dyn PathLike) -> Result<Option<String>, BoxedError> {
         let local_env_vars = git_local_env_vars(path)?;
 
         let mut cmd = Command::new("git");

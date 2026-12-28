@@ -1,22 +1,21 @@
 use std::{fmt::Debug, path::Path};
 
+use crate::error::BoxedError;
+
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum EnsureDirExistError {
     #[error("parent directory does not exist")]
     ParentNotExist {
         #[source]
-        source: Box<dyn std::error::Error + Send + Sync + 'static>,
+        source: BoxedError,
     },
     #[error(transparent)]
-    Other(Box<dyn std::error::Error + Send + Sync + 'static>),
+    Other(BoxedError),
 }
 
 pub(crate) trait DirEditor: Debug {
     /// Returns whether the directory is empty.
-    fn is_dir_empty(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
+    fn is_dir_empty(&self, path: &Path) -> Result<bool, BoxedError>;
 
     /// Creates a directory if it does not exist.
     ///
@@ -47,10 +46,7 @@ pub(crate) trait DirEditor: Debug {
     /// * The given `path` is not a directory.
     /// * The parent of the given `path` does not exist.
     /// * The user does not have permission to remove the directory at the given `path`.
-    fn ensure_dir_removed(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
+    fn ensure_dir_removed(&self, path: &Path) -> Result<bool, BoxedError>;
 
     /// Recursively removes the directory and its contents if it exists.
     ///
@@ -65,10 +61,7 @@ pub(crate) trait DirEditor: Debug {
     /// * The given `path` is a regular file.
     /// * The parent of the given `path` does not exist.
     /// * The user does not have permission to remove the directory or its contents.
-    fn ensure_dir_removed_all(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
+    fn ensure_dir_removed_all(&self, path: &Path) -> Result<bool, BoxedError>;
 }
 
 #[cfg(test)]

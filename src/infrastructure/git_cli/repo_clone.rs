@@ -3,7 +3,10 @@ use std::{
     process::{Command, ExitStatus},
 };
 
-use crate::domain::{model::path_like::PathLike, port::clone_repo::RepoClone};
+use crate::{
+    domain::{model::path_like::PathLike, port::repo_clone::RepoClone},
+    error::BoxedError,
+};
 
 #[derive(Debug)]
 pub(in crate::infrastructure) struct GitCliRepoClone {}
@@ -26,12 +29,7 @@ enum Error {
 }
 
 impl RepoClone for GitCliRepoClone {
-    fn clone_repo(
-        &self,
-        source: &str,
-        path: &dyn PathLike,
-        bare: bool,
-    ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn clone_repo(&self, source: &str, path: &dyn PathLike, bare: bool) -> Result<(), BoxedError> {
         // Inherit the caller's environment so Git can use their authentication,
         // transport, and URL rewrite settings.
         let mut cmd = Command::new("git");
