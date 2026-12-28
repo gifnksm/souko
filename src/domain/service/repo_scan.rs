@@ -1,7 +1,6 @@
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::{path::Path, sync::Arc};
+
+use snafu::{IntoError as _, ResultExt as _, Snafu};
 
 use crate::{
     domain::{
@@ -89,18 +88,12 @@ impl Iterator for Repos {
 pub(crate) type OwnedEntry = Entry<Box<dyn DirEntry>>;
 pub(crate) type BorrowedEntry<'a> = Entry<&'a dyn DirEntry>;
 
-#[derive(Debug, thiserror::Error)]
-enum ToRepoError {
-    #[error(
-        "failed to get canonical path of repository {} in root `{root_name}`",
-        repo_relative_path.display()
-    )]
-    CanonicalizeRepo {
-        root_name: String,
-        repo_relative_path: PathBuf,
-        #[source]
-        source: PathCanonicalizerError,
-    },
+#[derive(Debug, Snafu)]
+pub(crate) enum ResolveRepoError {
+    #[snafu(display("failed to probe repository"))]
+    Probe { source: BoxedError },
+    #[snafu(display("failed to get canonical path of repository"))]
+    Canonicalize { source: PathCanonicalizerError },
 }
 
 #[derive(Debug)]
@@ -130,25 +123,21 @@ where
         self.port.is_hidden()
     }
 
-    pub(crate) fn to_repo(&self) -> Result<Option<CanonicalRepo>, BoxedError> {
+    pub(crate) fn resolve_repo(&self) -> Result<Option<CanonicalRepo>, ResolveRepoError> {
         let repo_probe = match self.repo_probe.probe(self.path()) {
             Ok(repo_probe) => repo_probe,
             Err(RepoProbeError::NotARepo) => return Ok(None),
-            Err(e @ RepoProbeError::Backend(_)) => return Err(e.into()),
+            Err(RepoProbeError::Backend { source }) => return Err(ProbeSnafu.into_error(source)),
         };
         let repo = Repo::from_relative_path(
             self.root().as_root(),
             self.relative_path().to_owned(),
             repo_probe.is_bare,
         );
-        let canonical_path =
-            self.path_canonicalizer
-                .canonicalize(repo.path())
-                .map_err(|source| ToRepoError::CanonicalizeRepo {
-                    root_name: self.root().name().to_owned(),
-                    repo_relative_path: repo.relative_path().to_owned(),
-                    source,
-                })?;
+        let canonical_path = self
+            .path_canonicalizer
+            .canonicalize(repo.path())
+            .context(CanonicalizeSnafu)?;
         let canonical_repo = CanonicalRepo::new(repo, canonical_path);
         Ok(Some(canonical_repo))
     }

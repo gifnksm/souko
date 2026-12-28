@@ -1,5 +1,7 @@
 use std::{io, path::PathBuf};
 
+use snafu::{IntoError as _, Snafu};
+
 use crate::domain::{
     model::{path_buf_pair::PathBufPair, path_like::PathLike},
     port::path_canonicalizer::{PathCanonicalizer, PathCanonicalizerError},
@@ -14,14 +16,10 @@ impl FsPathCanonicalizer {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 enum Error {
-    #[error("failed to get absolute path of {}", path.display())]
-    Canonicalize {
-        path: PathBuf,
-        #[source]
-        source: io::Error,
-    },
+    #[snafu(display("failed to get absolute path of {}", path.display()))]
+    Canonicalize { path: PathBuf, source: io::Error },
 }
 
 impl PathCanonicalizer for FsPathCanonicalizer {
@@ -33,13 +31,13 @@ impl PathCanonicalizer for FsPathCanonicalizer {
                     path: PathBufPair::new(path),
                 })
             }
-            Err(err) => Err(PathCanonicalizerError::Backend(
-                Error::Canonicalize {
-                    path: path.as_real_path().to_owned(),
-                    source: err,
+            Err(source) => Err(PathCanonicalizerError::Backend {
+                source: CanonicalizeSnafu {
+                    path: path.as_real_path(),
                 }
+                .into_error(source)
                 .into(),
-            )),
+            }),
         }
     }
 }

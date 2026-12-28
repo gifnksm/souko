@@ -76,18 +76,12 @@ impl DirEntries for FsDirEntries {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
-enum Error {
-    #[error(transparent)]
-    WalkDir(#[from] walkdir::Error),
-}
-
 impl Iterator for FsDirEntries {
     type Item = Result<Box<dyn DirEntry>, BoxedError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            let entry = itry!(self.iter.next()?.map_err(Error::WalkDir));
+            let entry = itry!(self.iter.next()?);
 
             if !entry.file_type().is_dir() {
                 tracing::trace!("skipping non-directory: {}", entry.path().display());

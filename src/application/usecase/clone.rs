@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use snafu::{IntoError as _, ResultExt as _, Snafu, ensure};
+
 use crate::{
     application::support::workdir_guard::WorkdirGuard,
     domain::{
@@ -15,32 +17,31 @@ use crate::{
     error::BoxedError,
 };
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum CloneUsecaseError {
-    #[error("failed to create clone destination directory: {}", path.display())]
+    #[snafu(display("failed to create clone destination directory: {}", clone_path.display()))]
     CreateCloneDestinationDir {
-        path: PathBufPair,
-        #[source]
+        clone_path: PathBufPair,
         source: BoxedError,
     },
-    #[error("clone destination directory already exists and is not a git repository: {}", path.display())]
-    ExistingDestinationDirIsNotARepo { path: PathBufPair },
-    #[error("cannot probe existing clone destination directory: {}", path.display())]
+    #[snafu(display("clone destination directory already exists and is not a git repository: {}", clone_path.display()))]
+    ExistingDestinationDirIsNotARepo { clone_path: PathBufPair },
+    #[snafu(display("cannot probe existing clone destination directory: {}", clone_path.display()))]
     CannotProbeExistingDestinationDir {
-        path: PathBufPair,
+        clone_path: PathBufPair,
         source: BoxedError,
     },
-    #[error(
+    #[snafu(display(
         "clone destination directory already exists and is a git repository, but its type (bare or non-bare) does not match the expected type"
-    )]
+    ))]
     MismatchedExistingDestinationDirRepoType,
     // Do not include the origin URL in the error message, as it may contain sensitive information (e.g., a personal access token).
-    #[error(
+    #[snafu(display(
         "clone destination directory already exists and is a git repository, but its origin URL does not match the expected origin URL"
-    )]
+    ))]
     MismatchedExistingDestinationDirOrigin,
-    #[error(transparent)]
-    CloneRepo(BoxedError),
+    #[snafu(display("failed to clone repository"))]
+    CloneRepo { source: BoxedError },
 }
 
 #[derive(Debug)]
@@ -76,12 +77,11 @@ impl CloneUsecase {
         let clone_path = root.path().join(&query.clone_relative_path());
 
         let dir_editor = Arc::clone(&self.dir_editor);
-        let mut dest_dir = WorkdirGuard::create(dir_editor, &clone_path).map_err(|err| {
-            CloneUsecaseError::CreateCloneDestinationDir {
-                path: clone_path.clone(),
-                source: err,
-            }
-        })?;
+        let mut dest_dir = WorkdirGuard::create(dir_editor, &clone_path).context(
+            CreateCloneDestinationDirSnafu {
+                clone_path: &clone_path,
+            },
+        )?;
 
         // Git allows cloning into an existing empty directory. Only a
         // non-empty destination needs to be checked for a matching clone.
@@ -92,7 +92,8 @@ impl CloneUsecase {
 
         self.repo_clone
             .clone_repo(query.clone_source(), &clone_path, bare)
-            .map_err(CloneUsecaseError::CloneRepo)?;
+            .context(CloneRepoSnafu)?;
+
         dest_dir.persist();
 
         Ok(CloneUsecaseResult::ClonePerformed)
@@ -108,28 +109,27 @@ impl CloneUsecase {
             .repo_probe
             .probe(&clone_path)
             .map_err(|source| match source {
-                RepoProbeError::NotARepo => CloneUsecaseError::ExistingDestinationDirIsNotARepo {
-                    path: clone_path.clone(),
-                },
-                RepoProbeError::Backend(err) => {
-                    CloneUsecaseError::CannotProbeExistingDestinationDir {
-                        path: clone_path.clone(),
-                        source: err,
-                    }
+                RepoProbeError::NotARepo => {
+                    ExistingDestinationDirIsNotARepoSnafu { clone_path }.build()
+                }
+                RepoProbeError::Backend { source } => {
+                    CannotProbeExistingDestinationDirSnafu { clone_path }.into_error(source)
                 }
             })?;
-        if res.is_bare != bare {
-            return Err(CloneUsecaseError::MismatchedExistingDestinationDirRepoType);
-        }
-        let origin = self.repo_origin.origin(clone_path).map_err(|source| {
-            CloneUsecaseError::CannotProbeExistingDestinationDir {
-                path: clone_path.clone(),
-                source,
-            }
-        })?;
-        if origin.as_deref() != Some(clone_source) {
-            return Err(CloneUsecaseError::MismatchedExistingDestinationDirOrigin);
-        }
+        ensure!(
+            res.is_bare == bare,
+            MismatchedExistingDestinationDirRepoTypeSnafu,
+        );
+
+        let origin = self
+            .repo_origin
+            .origin(clone_path)
+            .context(CannotProbeExistingDestinationDirSnafu { clone_path })?;
+        ensure!(
+            origin.as_deref() == Some(clone_source),
+            MismatchedExistingDestinationDirOriginSnafu,
+        );
+
         Ok(())
     }
 }
@@ -142,11 +142,8 @@ fn is_existing_nonempty_destination(
         return Ok(false);
     }
 
-    let is_empty = dest_dir.leaf_dir_is_empty().map_err(|source| {
-        CloneUsecaseError::CannotProbeExistingDestinationDir {
-            path: clone_path.clone(),
-            source,
-        }
-    })?;
+    let is_empty = dest_dir
+        .leaf_dir_is_empty()
+        .context(CannotProbeExistingDestinationDirSnafu { clone_path })?;
     Ok(!is_empty)
 }

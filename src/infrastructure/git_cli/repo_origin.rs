@@ -4,6 +4,8 @@ use std::{
     string::FromUtf8Error,
 };
 
+use snafu::{ResultExt as _, Snafu};
+
 use crate::{
     domain::{model::path_like::PathLike, port::repo_origin::RepoOrigin},
     error::BoxedError,
@@ -18,20 +20,14 @@ impl GitCliRepoOrigin {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 enum Error {
-    #[error("failed to execute git command")]
-    ExecuteGitCommand {
-        #[source]
-        source: io::Error,
-    },
-    #[error("git command failed with status {status}: {stderr}")]
+    #[snafu(display("failed to execute git command"))]
+    ExecuteGitCommand { source: io::Error },
+    #[snafu(display("git command failed with status {status}: {stderr}"))]
     GitCommandFailed { status: ExitStatus, stderr: String },
-    #[error("invalid git command output")]
-    InvalidGitOutput {
-        #[source]
-        source: FromUtf8Error,
-    },
+    #[snafu(display("invalid git command output"))]
+    InvalidGitOutput { source: FromUtf8Error },
 }
 
 impl RepoOrigin for GitCliRepoOrigin {
@@ -52,9 +48,7 @@ impl RepoOrigin for GitCliRepoOrigin {
         for env in local_env_vars {
             cmd.env_remove(env);
         }
-        let output = cmd
-            .output()
-            .map_err(|source| Error::ExecuteGitCommand { source })?;
+        let output = cmd.output().context(ExecuteGitCommandSnafu)?;
 
         if !output.status.success() {
             if output.status.code() == Some(1) {
@@ -62,10 +56,11 @@ impl RepoOrigin for GitCliRepoOrigin {
                 return Ok(None);
             }
             let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-            return Err(Error::GitCommandFailed {
+            return Err(GitCommandFailedSnafu {
                 status: output.status,
                 stderr,
             }
+            .build()
             .into());
         }
 
@@ -84,7 +79,7 @@ impl RepoOrigin for GitCliRepoOrigin {
         let fetch_url = fetch_url
             .map(|url| String::from_utf8(url.to_vec()))
             .transpose()
-            .map_err(|source| Error::InvalidGitOutput { source })?;
+            .context(InvalidGitOutputSnafu)?;
         Ok(fetch_url)
     }
 }
@@ -95,17 +90,17 @@ fn git_local_env_vars(path: &dyn PathLike) -> Result<Vec<String>, Error> {
         .arg(path.as_real_path())
         .args(["rev-parse", "--local-env-vars"])
         .output()
-        .map_err(|source| Error::ExecuteGitCommand { source })?;
+        .context(ExecuteGitCommandSnafu)?;
     if !cmd.status.success() {
         let stderr = String::from_utf8_lossy(&cmd.stderr).into_owned();
-        return Err(Error::GitCommandFailed {
+        return Err(GitCommandFailedSnafu {
             status: cmd.status,
             stderr,
-        });
+        }
+        .build());
     }
 
-    let stdout =
-        String::from_utf8(cmd.stdout).map_err(|source| Error::InvalidGitOutput { source })?;
+    let stdout = String::from_utf8(cmd.stdout).context(InvalidGitOutputSnafu)?;
     let names = stdout
         .lines()
         .filter(|line| !line.is_empty())
