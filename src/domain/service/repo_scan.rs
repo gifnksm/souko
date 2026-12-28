@@ -130,7 +130,7 @@ where
     pub(crate) fn to_repo(&self) -> Result<Option<CanonicalRepo>, Box<dyn std::error::Error>> {
         let repo_probe = match self.repo_probe.probe(self.path()) {
             Ok(repo_probe) => repo_probe,
-            Err(RepoProbeError::NotARepo { .. }) => return Ok(None),
+            Err(RepoProbeError::NotARepo) => return Ok(None),
             Err(e @ RepoProbeError::Backend(_)) => return Err(e.into()),
         };
         let repo = Repo::from_relative_path(

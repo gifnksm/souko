@@ -1,16 +1,20 @@
 use std::fmt::Debug;
 
-use crate::domain::model::{path_buf_pair::PathBufPair, path_like::PathLike};
+use crate::domain::model::path_like::PathLike;
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum RepoProbeError {
-    #[error("not a git repository: {}", path.display())]
-    NotARepo { path: PathBufPair },
+    #[error("not a git repository")]
+    NotARepo,
     #[error(transparent)]
-    Backend(#[from] Box<dyn std::error::Error>),
+    Backend(#[from] Box<dyn std::error::Error + Send + Sync + 'static>),
 }
 
 pub(crate) trait RepoProbe: Debug {
+    /// Probes the repository at the given path.
+    ///
+    /// The path must identify the repository itself. Parent directories are outside the
+    /// search scope.
     fn probe(&self, path: &dyn PathLike) -> Result<RepoProbeResult, RepoProbeError>;
 }
 

@@ -12,6 +12,12 @@ pub(crate) enum EnsureDirExistError {
 }
 
 pub(crate) trait DirEditor: Debug {
+    /// Returns whether the directory is empty.
+    fn is_dir_empty(
+        &self,
+        path: &Path,
+    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>>;
+
     /// Creates a directory if it does not exist.
     ///
     /// Returns `true` if the directory was created by this function call, or `false` if

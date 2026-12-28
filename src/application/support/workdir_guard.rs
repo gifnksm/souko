@@ -9,6 +9,8 @@ use crate::domain::{
 pub(in super::super) struct WorkdirGuard {
     dir_editor: Arc<dyn DirEditor>,
     created_dirs: Vec<PathBuf>,
+    leaf_dir: PathBuf,
+    leaf_dir_was_created: bool,
     erase_leaf_content: bool,
 }
 
@@ -20,6 +22,8 @@ impl WorkdirGuard {
         let mut workdir = Self {
             dir_editor: Arc::clone(&dir_editor),
             created_dirs: vec![],
+            leaf_dir: path.as_real_path().to_owned(),
+            leaf_dir_was_created: false,
             erase_leaf_content: false,
         };
         let path = path.as_real_path();
@@ -32,6 +36,7 @@ impl WorkdirGuard {
                         // register the created dir only if it is created by this call.
                         workdir.created_dirs.push(path.to_owned());
                         if path == leaf_path {
+                            workdir.leaf_dir_was_created = true;
                             // erase content only if the leaf dir is created by this call.
                             workdir.erase_leaf_content = true;
                         }
@@ -52,12 +57,19 @@ impl WorkdirGuard {
         Ok(workdir)
     }
 
-    pub(in super::super) fn persist(
-        &mut self,
-    ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
+    pub(in super::super) fn leaf_dir_was_created(&self) -> bool {
+        self.leaf_dir_was_created
+    }
+
+    pub(in super::super) fn leaf_dir_is_empty(
+        &self,
+    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+        self.dir_editor.is_dir_empty(&self.leaf_dir)
+    }
+
+    pub(in super::super) fn persist(&mut self) {
         self.erase_leaf_content = false;
         self.created_dirs.clear();
-        Ok(())
     }
 }
 
@@ -101,7 +113,7 @@ mod test {
         assert!(workdir_path.is_dir());
         workdir_path.child("file").touch().unwrap();
         // `persist()` prevents workdir and its content from being removed on drop.
-        workdir.persist().unwrap();
+        workdir.persist();
         drop(workdir);
         // check directory and file still exist.
         assert!(workdir_path.is_dir());

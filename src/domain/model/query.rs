@@ -99,10 +99,10 @@ impl Query {
     pub(crate) fn parse(query: &str, option: &ParseOption, bare: bool) -> Result<Self, ParseError> {
         let original_query = query.to_string();
         let query = expand_query(query, option)?;
-        let url = gix_url::parse(&query).map_err(|err| ParseError::InvalidUrl {
+        let url = gix_url::parse(&query).map_err(|source| ParseError::InvalidUrl {
             original_query: original_query.clone(),
             expanded_query: query.clone(),
-            source: err.into(),
+            source: source.into(),
         })?;
 
         let default_port = match &url.scheme {
@@ -138,6 +138,7 @@ impl Query {
         &self.original_query
     }
 
+    /// Returns the expanded repository URL passed to `git clone`.
     pub(crate) fn clone_source(&self) -> &str {
         &self.clone_source
     }

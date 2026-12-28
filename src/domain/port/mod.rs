@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::domain::port::repo_probe::RepoProbe;
+use crate::domain::port::{repo_origin::RepoOrigin, repo_probe::RepoProbe};
 
 use self::{
     clone_repo::RepoClone, dir_editor::DirEditor, dir_walker::DirWalker,
@@ -12,6 +12,7 @@ pub(crate) mod dir_editor;
 pub(crate) mod dir_walker;
 pub(crate) mod path_canonicalizer;
 pub(crate) mod repo_cache;
+pub(crate) mod repo_origin;
 pub(crate) mod repo_probe;
 
 #[derive(Debug, Clone)]
@@ -22,4 +23,5 @@ pub(crate) struct Ports {
     pub(crate) repo_clone: Arc<dyn RepoClone>,
     pub(crate) repo_probe: Arc<dyn RepoProbe>,
     pub(crate) repo_cache: Arc<dyn RepoCache>,
+    pub(crate) repo_origin: Arc<dyn RepoOrigin>,
 }
