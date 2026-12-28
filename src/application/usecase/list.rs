@@ -1,7 +1,8 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use color_eyre::eyre::eyre;
 use jiff::{SignedDuration, Timestamp};
+use snafu::{IntoError as _, ResultExt as _, Snafu};
 
 use crate::{
     domain::{
@@ -16,7 +17,7 @@ use crate::{
             path_canonicalizer::{PathCanonicalizer, PathCanonicalizerError},
             repo_cache::RepoCache,
         },
-        service::repo_scan::{OwnedEntry, RepoScanService, Repos},
+        service::repo_scan::{OwnedEntry, RepoScanService, Repos, ResolveRepoError},
     },
     error::BoxedError,
     util::error::FormatErrorChain as _,
@@ -50,18 +51,29 @@ pub(crate) struct ListRootInput {
     pub(crate) root: Root,
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum ListUsecaseError {
-    #[error("root `{name}` does not exist: {}", path.display())]
-    RootNotExist { name: String, path: PathBufPair },
-    #[error("failed to get canonical path of root `{name}`")]
-    CanonicalizeRoot {
-        name: String,
-        #[source]
-        source: PathCanonicalizerError,
+    #[snafu(display("root `{root_name}` does not exist: {}", path.display()))]
+    RootNotExist {
+        root_name: String,
+        path: PathBufPair,
     },
-    #[error(transparent)]
-    Backend(#[from] BoxedError),
+    #[snafu(display("failed to get canonical path of root `{root_name}`"))]
+    CanonicalizeRoot {
+        root_name: String,
+        source: BoxedError,
+    },
+    #[snafu(display("failed to scan repositories under root `{root_name}`"))]
+    RepoScan {
+        root_name: String,
+        source: BoxedError,
+    },
+    #[snafu(display("failed to resolve repository under root `{root_name}`: {}", relative_path.display()))]
+    ResolveRepo {
+        root_name: String,
+        relative_path: PathBuf,
+        source: ResolveRepoError,
+    },
 }
 
 #[derive(Debug)]
@@ -144,21 +156,20 @@ impl<I> Drop for ListRoots<'_, I> {
 
 impl<I> ListRoots<'_, I> {
     fn canonicalize_root(&self, root: &Root) -> Result<CanonicalRoot, ListUsecaseError> {
-        let canonical_path = match self.path_canonicalizer.canonicalize(root.path()) {
-            Ok(path) => path,
-            Err(PathCanonicalizerError::PathNotFound { path }) => {
-                return Err(ListUsecaseError::RootNotExist {
-                    name: root.name().to_owned(),
-                    path,
-                });
-            }
-            Err(source) => {
-                return Err(ListUsecaseError::CanonicalizeRoot {
-                    name: root.name().to_owned(),
-                    source,
-                });
-            }
-        };
+        let canonical_path =
+            self.path_canonicalizer
+                .canonicalize(root.path())
+                .map_err(|source| match source {
+                    PathCanonicalizerError::PathNotFound { path } => RootNotExistSnafu {
+                        root_name: root.name(),
+                        path,
+                    }
+                    .build(),
+                    PathCanonicalizerError::Backend { source } => CanonicalizeRootSnafu {
+                        root_name: root.name(),
+                    }
+                    .into_error(source),
+                })?;
         let canonical_root = CanonicalRoot::new(root.clone(), canonical_path);
         Ok(canonical_root)
     }
@@ -205,7 +216,9 @@ impl ListRoot {
     }
 
     pub(crate) fn repos(&self) -> Result<ListRepos, ListUsecaseError> {
-        let mut repos = self.repo_scan.repos(&self.root)?;
+        let mut repos = self.repo_scan.repos(&self.root).context(RepoScanSnafu {
+            root_name: self.root.name(),
+        })?;
         if !self.visit_hidden_dirs {
             repos.filter_entry(|e| !e.is_hidden());
         }
@@ -213,6 +226,7 @@ impl ListRoot {
             repo_cache: Arc::clone(&self.repo_cache),
             visit_repo_subdirs: self.visit_repo_subdirs,
             include_bare_repo: self.include_bare_repo,
+            root: self.root.clone(),
             repos,
         })
     }
@@ -223,6 +237,7 @@ pub(crate) struct ListRepos {
     repo_cache: Arc<dyn RepoCache>,
     visit_repo_subdirs: bool,
     include_bare_repo: bool,
+    root: CanonicalRoot,
     repos: Repos,
 }
 
@@ -234,7 +249,10 @@ impl ListRepos {
             return Ok(Some(repo));
         }
 
-        match entry.to_repo()? {
+        match entry.resolve_repo().with_context(|_| ResolveRepoSnafu {
+            root_name: entry.root().name(),
+            relative_path: entry.relative_path(),
+        })? {
             Some(repo) => {
                 cache_entry.publish(repo.clone());
                 Ok(Some(repo))
@@ -249,7 +267,9 @@ impl Iterator for ListRepos {
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            let entry = itry!(self.repos.next()?);
+            let entry = itry!(self.repos.next()?.context(RepoScanSnafu {
+                root_name: self.root.name(),
+            }));
             let Some(repo) = itry!(self.entry_to_repo(&entry)) else {
                 tracing::trace!("skipping non-git-repository: {}", entry.path().display());
                 continue;

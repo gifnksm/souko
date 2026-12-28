@@ -1,16 +1,15 @@
 use std::{fmt::Debug, path::Path};
 
+use snafu::Snafu;
+
 use crate::error::BoxedError;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum EnsureDirExistError {
-    #[error("parent directory does not exist")]
-    ParentNotExist {
-        #[source]
-        source: BoxedError,
-    },
-    #[error(transparent)]
-    Other(BoxedError),
+    #[snafu(display("parent directory does not exist"))]
+    ParentNotExist,
+    #[snafu(transparent)]
+    Other { source: BoxedError },
 }
 
 pub(crate) trait DirEditor: Debug {

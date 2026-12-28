@@ -24,11 +24,11 @@ impl DirEditor for FsDirEditor {
             Ok(()) => Ok(true),
             Err(err) if err.kind() == io::ErrorKind::AlreadyExists && path.is_dir() => Ok(false),
             Err(err) if err.kind() == io::ErrorKind::NotFound => {
-                Err(EnsureDirExistError::ParentNotExist {
-                    source: Box::new(err),
-                })
+                Err(EnsureDirExistError::ParentNotExist)
             }
-            Err(err) => Err(EnsureDirExistError::Other(Box::new(err))),
+            Err(source) => Err(EnsureDirExistError::Other {
+                source: source.into(),
+            }),
         }
     }
 
@@ -67,6 +67,8 @@ impl DirEditor for FsDirEditor {
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
+
     use assert_fs::{TempDir, prelude::*};
 
     use super::*;
@@ -126,20 +128,20 @@ mod tests {
         assert!(!call(&non_empty_dir).unwrap());
 
         // Returns `Err` if a non-directory file already exists at the `path`
-        assert!(matches!(call(&not_a_directory), Err(Error::Other { .. })));
+        assert_matches!(call(&not_a_directory), Err(Error::Other { .. }));
 
         // Returns `Err` if the parent of the given `path` does not exist
-        assert!(matches!(
+        assert_matches!(
             call(&normal_dir.child("parent/child")),
-            Err(Error::ParentNotExist { .. })
-        ));
+            Err(Error::ParentNotExist)
+        );
 
         // Returns `Err` if the user does not have permission to create a directory
         #[cfg(unix)]
-        assert!(matches!(
+        assert_matches!(
             call(&readonly_dir.child("newdir")),
             Err(Error::Other { .. })
-        ));
+        );
 
         // Ensure `test_dir` and its contents are deleted
         readonly_dir.set_readonly(false).unwrap();

@@ -1,13 +1,15 @@
 use std::fmt::Debug;
 
+use snafu::Snafu;
+
 use crate::{domain::model::path_like::PathLike, error::BoxedError};
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum RepoProbeError {
-    #[error("not a git repository")]
+    #[snafu(display("not a git repository"))]
     NotARepo,
-    #[error(transparent)]
-    Backend(#[from] BoxedError),
+    #[snafu(transparent)]
+    Backend { source: BoxedError },
 }
 
 pub(crate) trait RepoProbe: Debug {

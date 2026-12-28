@@ -37,6 +37,6 @@ fn is_git(path: &Path) -> Result<Option<Kind>, RepoProbeError> {
     match gix_discover::is_git(path) {
         Ok(kind) => Ok(Some(kind)),
         Err(err) if err.is_not_found() => Ok(None),
-        Err(err) => Err(RepoProbeError::Backend(err.into())),
+        Err(err) => Err(RepoProbeError::Backend { source: err.into() }),
     }
 }

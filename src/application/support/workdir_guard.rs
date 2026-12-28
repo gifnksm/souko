@@ -47,14 +47,14 @@ impl WorkdirGuard {
                     to_create.pop();
                     continue;
                 }
-                Err(EnsureDirExistError::ParentNotExist { .. }) => {
+                Err(EnsureDirExistError::ParentNotExist) => {
                     if let Some(parent) = path.parent() {
                         to_create.push(parent);
                         continue;
                     }
                     unreachable!()
                 }
-                Err(err) => return Err(err.into()),
+                Err(EnsureDirExistError::Other { source }) => return Err(source),
             }
         }
         Ok(workdir)

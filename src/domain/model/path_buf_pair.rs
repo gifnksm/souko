@@ -43,3 +43,9 @@ impl PathLike for PathBufPair {
         &self.real_path
     }
 }
+
+impl From<&PathBufPair> for PathBufPair {
+    fn from(value: &PathBufPair) -> Self {
+        value.clone()
+    }
+}

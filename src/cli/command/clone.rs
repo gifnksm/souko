@@ -1,4 +1,4 @@
-use color_eyre::eyre::{Result, WrapErr as _, eyre};
+use color_eyre::eyre::{Result, eyre};
 
 use crate::{
     application::usecase::clone::CloneUsecaseResult,
@@ -23,8 +23,7 @@ pub(super) fn dispatch(global_ctx: &GlobalContext, clone_ctx: &CloneContext) -> 
         .usecases()
         .clone()
         .clone_repo(root_context.value().root(), query, clone_ctx.bare())
-        .map_err(|e| eyre!(e))
-        .wrap_err("failed to clone repository")?;
+        .map_err(|e| eyre!(e))?;
 
     match res {
         CloneUsecaseResult::ClonePerformed => {

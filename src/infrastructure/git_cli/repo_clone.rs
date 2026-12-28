@@ -3,6 +3,8 @@ use std::{
     process::{Command, ExitStatus},
 };
 
+use snafu::{ResultExt as _, Snafu, ensure};
+
 use crate::{
     domain::{model::path_like::PathLike, port::repo_clone::RepoClone},
     error::BoxedError,
@@ -17,14 +19,11 @@ impl GitCliRepoClone {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 enum Error {
-    #[error("failed to execute git command")]
-    ExecuteGitCommand {
-        #[source]
-        source: io::Error,
-    },
-    #[error("git clone failed with status: {status}")]
+    #[snafu(display("failed to execute git command"))]
+    ExecuteGitCommand { source: io::Error },
+    #[snafu(display("git clone failed with status: {status}"))]
     GitClone { status: ExitStatus },
 }
 
@@ -38,13 +37,9 @@ impl RepoClone for GitCliRepoClone {
             cmd.arg("--bare");
         }
         cmd.arg("--").arg(source).arg(path.as_real_path());
-        let status = cmd
-            .status()
-            .map_err(|source| Error::ExecuteGitCommand { source })?;
+        let status = cmd.status().context(ExecuteGitCommandSnafu)?;
 
-        if !status.success() {
-            return Err(Box::new(Error::GitClone { status }));
-        }
+        ensure!(status.success(), GitCloneSnafu { status });
 
         Ok(())
     }

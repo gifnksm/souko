@@ -8,7 +8,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use thiserror::Error;
+use snafu::Snafu;
 
 #[derive(Deserialize)]
 #[serde(try_from = "String")]
@@ -95,14 +95,14 @@ impl Parts {
     }
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum TemplateParseError {
-    #[error("unexpected character: {0:?}")]
-    UnexpectedChar(char),
-    #[error("no closing brace '}}' found")]
+    #[snafu(display("unexpected character: {ch:?}"))]
+    UnexpectedChar { ch: char },
+    #[snafu(display("no closing brace '}}' found"))]
     NoClosingBrace,
-    #[error("unknown template variable: {0}")]
-    UnknownVariable(String),
+    #[snafu(display("unknown template variable: {name}"))]
+    UnknownVariable { name: String },
 }
 
 impl<C> FromStr for Template<C>
@@ -130,18 +130,18 @@ where
                 continue;
             }
             if s.starts_with('}') {
-                return Err(TemplateParseError::UnexpectedChar('}'));
+                return Err(UnexpectedCharSnafu { ch: '}' }.build());
             }
             assert!(s.starts_with('{'));
             if let Some(end) = s.find('}') {
-                let variable = s[1..end].trim();
-                if !valid_variables.contains_key(variable) {
-                    return Err(TemplateParseError::UnknownVariable(variable.to_string()));
+                let var_name = s[1..end].trim();
+                if !valid_variables.contains_key(var_name) {
+                    return Err(UnknownVariableSnafu { name: var_name }.build());
                 }
                 s = &s[end + 1..];
-                parts.push(Parts::variable(variable));
+                parts.push(Parts::variable(var_name));
             } else {
-                return Err(TemplateParseError::NoClosingBrace);
+                return Err(NoClosingBraceSnafu.build());
             }
         }
         push_str(&mut parts, s);
@@ -195,6 +195,8 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::assert_matches;
+
     use super::*;
 
     #[derive(Debug, Default, Serialize)]
@@ -266,22 +268,22 @@ mod tests {
 
     #[test]
     fn test_from_str_err() {
-        assert!(matches!(
+        assert_matches!(
             Template::<Context>::from_str("{var").unwrap_err(),
             TemplateParseError::NoClosingBrace
-        ));
-        assert!(matches!(
+        );
+        assert_matches!(
             Template::<Context>::from_str("{{var}").unwrap_err(),
-            TemplateParseError::UnexpectedChar('}')
-        ));
-        assert!(matches!(
+            TemplateParseError::UnexpectedChar { ch: '}' }
+        );
+        assert_matches!(
             Template::<Context>::from_str("{2var}").unwrap_err(),
-            TemplateParseError::UnknownVariable(s) if s == "2var"
-        ));
-        assert!(matches!(
+            TemplateParseError::UnknownVariable { name } if name == "2var"
+        );
+        assert_matches!(
             Template::<Context>::from_str("{v ar}").unwrap_err(),
-            TemplateParseError::UnknownVariable(s) if s == "v ar"
-        ));
+            TemplateParseError::UnknownVariable { name } if name == "v ar"
+        );
     }
 
     #[test]
@@ -292,10 +294,10 @@ mod tests {
 
     #[test]
     fn test_validate_err_unknown_template_variable() {
-        assert!(matches!(
+        assert_matches!(
             Template::<TestTemplateContext>::from_str("I like {food} and {dessert}").unwrap_err(),
-            TemplateParseError::UnknownVariable(s) if s == "dessert"
-        ));
+            TemplateParseError::UnknownVariable { name } if name == "dessert"
+        );
     }
 
     #[test]

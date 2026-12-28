@@ -7,9 +7,9 @@ use std::{
 use bstr::{BString, ByteSlice as _};
 use gix_url::Scheme as GitScheme;
 use serde::Serialize;
-use thiserror::Error;
+use snafu::{OptionExt as _, ResultExt as _, Snafu, ensure};
 
-use crate::{domain::model::template::TemplateContext, error::BoxedError};
+use crate::domain::model::template::TemplateContext;
 
 use super::{scheme::Scheme, template::Template};
 
@@ -20,35 +20,35 @@ pub(crate) struct Query {
     clone_relative_path: PathBuf,
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum ParseError {
-    #[error("repository URL has no host")]
+    #[snafu(display("repository URL has no host"))]
     MissingHost,
-    #[error("invalid URL {}", ErrorDisplayHelper { original_query, expanded_query })]
+    #[snafu(display("invalid URL {}", ErrorDisplayHelper { original_query, expanded_query }))]
     InvalidUrl {
         original_query: String,
         expanded_query: String,
-        source: BoxedError,
+        source: gix_error::Error,
     },
-    #[error("unsupported repository URL syntax {}", ErrorDisplayHelper { original_query, expanded_query })]
+    #[snafu(display("unsupported repository URL syntax {}", ErrorDisplayHelper { original_query, expanded_query }))]
     UnsupportedUrlSyntax {
         original_query: String,
         expanded_query: String,
     },
-    #[error("no scheme specified {}", ErrorDisplayHelper { original_query, expanded_query })]
+    #[snafu(display("no scheme specified {}", ErrorDisplayHelper { original_query, expanded_query }))]
     NoSchemeSpecified {
         original_query: String,
         expanded_query: String,
     },
-    #[error("invalid option: circular alias {}", ErrorDisplayHelper { original_query, expanded_query })]
+    #[snafu(display("invalid option: circular alias {}", ErrorDisplayHelper { original_query, expanded_query }))]
     CircularAlias {
         original_query: String,
         expanded_query: String,
     },
-    #[error("repository URL component cannot be represented as a local path: {0}")]
-    PathEncoding(#[from] bstr::Utf8Error),
-    #[error("invalid repository directory name {0:?}")]
-    InvalidPathComponent(BString),
+    #[snafu(display("repository URL component cannot be represented as a local path"))]
+    PathEncoding { source: bstr::Utf8Error },
+    #[snafu(display("invalid repository directory name component {component:?}"))]
+    InvalidPathComponent { component: BString },
 }
 
 #[derive(Debug)]
@@ -97,12 +97,11 @@ const URL_SCHEMES: &[&str] = &[
 
 impl Query {
     pub(crate) fn parse(query: &str, option: &ParseOption, bare: bool) -> Result<Self, ParseError> {
-        let original_query = query.to_string();
+        let original_query = query;
         let query = expand_query(query, option)?;
-        let url = gix_url::parse(&query).map_err(|source| ParseError::InvalidUrl {
-            original_query: original_query.clone(),
-            expanded_query: query.clone(),
-            source: source.into(),
+        let url = gix_url::parse(&query).context(InvalidUrlSnafu {
+            original_query,
+            expanded_query: &query,
         })?;
 
         let default_port = match &url.scheme {
@@ -113,13 +112,14 @@ impl Query {
             GitScheme::HelperUrl(scheme) if scheme == "ftp" => 21,
             GitScheme::HelperUrl(scheme) if scheme == "ftps" => 990,
             _ => {
-                return Err(ParseError::UnsupportedUrlSyntax {
+                return Err(UnsupportedUrlSyntaxSnafu {
                     original_query,
                     expanded_query: query,
-                });
+                }
+                .build());
             }
         };
-        let host = url.host().ok_or(ParseError::MissingHost)?;
+        let host = url.host().context(MissingHostSnafu)?;
         let host_and_port = match url.port {
             Some(port) if port != default_port => format!("{host}:{port}"),
             _ => host.to_owned(),
@@ -128,7 +128,7 @@ impl Query {
             build_clone_relative_path(&host_and_port, url.path_query_fragment().path, bare)?;
 
         Ok(Self {
-            original_query,
+            original_query: original_query.to_owned(),
             clone_source: query,
             clone_relative_path,
         })
@@ -167,8 +167,8 @@ fn build_clone_relative_path(
             .last()
             .is_some_and(|name| !name.ends_with(b".git"));
     let mut relative_path = PathBuf::new();
-    for name in components {
-        push_component(&mut relative_path, name)?;
+    for component in components {
+        push_component(&mut relative_path, component)?;
     }
     if append_git_suffix {
         relative_path.as_mut_os_string().push(".git");
@@ -176,15 +176,15 @@ fn build_clone_relative_path(
     Ok(relative_path)
 }
 
-fn push_component(path: &mut PathBuf, name: &[u8]) -> Result<(), ParseError> {
-    let name_path = name.to_path()?;
-    let mut components = name_path.components();
+fn push_component(path: &mut PathBuf, component: &[u8]) -> Result<(), ParseError> {
+    let component_path = component.to_path().context(PathEncodingSnafu)?;
+    let mut components = component_path.components();
     match (components.next(), components.next()) {
-        (Some(Component::Normal(component)), None) if component == name_path.as_os_str() => {
+        (Some(Component::Normal(component)), None) if component == component_path.as_os_str() => {
             path.push(component);
             Ok(())
         }
-        _ => Err(ParseError::InvalidPathComponent(name.into())),
+        _ => Err(InvalidPathComponentSnafu { component }.build()),
     }
 }
 
@@ -199,12 +199,13 @@ fn expand_query(query: &str, option: &ParseOption) -> Result<String, ParseError>
         }
 
         if let Some((scheme, rest)) = query.split_once(':') {
-            if visited_scheme.contains(scheme) {
-                return Err(ParseError::CircularAlias {
+            ensure!(
+                !visited_scheme.contains(scheme),
+                CircularAliasSnafu {
                     original_query,
                     expanded_query: query,
-                });
-            }
+                }
+            );
             visited_scheme.insert(scheme.to_owned());
 
             // scheme alias
@@ -230,10 +231,11 @@ fn expand_query(query: &str, option: &ParseOption) -> Result<String, ParseError>
             continue;
         }
 
-        return Err(ParseError::NoSchemeSpecified {
+        return Err(NoSchemeSpecifiedSnafu {
             original_query,
             expanded_query: query,
-        });
+        }
+        .build());
     }
 }
 
@@ -334,7 +336,7 @@ mod tests {
 
         assert_matches!(
             Query::parse("https://example.com/owner/..", &ParseOption::default(), true),
-            Err(ParseError::InvalidPathComponent(name)) if name == ".."
+            Err(ParseError::InvalidPathComponent{ component }) if component == ".."
         );
     }
 
@@ -348,7 +350,7 @@ mod tests {
         ] {
             assert_matches!(
                 Query::parse(source, &ParseOption::default(), false),
-                Err(ParseError::InvalidPathComponent(name)) if name == invalid
+                Err(ParseError::InvalidPathComponent { component} ) if component == invalid
             );
         }
     }
@@ -359,7 +361,7 @@ mod tests {
         for invalid in [&b""[..], b".", b"..", b"owner/repo"] {
             assert_matches!(
                 push_component(&mut path, invalid),
-                Err(ParseError::InvalidPathComponent(name)) if name == invalid
+                Err(ParseError::InvalidPathComponent { component }) if component == invalid
             );
         }
         assert_eq!(path, Path::new("example.com"));

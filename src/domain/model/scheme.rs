@@ -7,7 +7,7 @@ use std::{
 
 use regex::Regex;
 use serde::Deserialize;
-use thiserror::Error;
+use snafu::Snafu;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(try_from = "String")]
@@ -25,26 +25,24 @@ impl Display for Scheme {
     }
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum ParseError {
-    #[error("invalid URL scheme `{scheme}`")]
+    #[snafu(display("invalid URL scheme `{scheme}`"))]
     InvalidScheme { scheme: String },
 }
 
 impl FromStr for Scheme {
     type Err = ParseError;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
+    fn from_str(scheme: &str) -> Result<Self, Self::Err> {
         // RFC 3986: scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
         // The repetition is `*`, so a single alphabetic character like `g` is valid.
         static SCHEME_RE: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"^[a-zA-Z][a-zA-Z0-9+.-]*$").unwrap());
-        if !SCHEME_RE.is_match(s) {
-            return Err(ParseError::InvalidScheme {
-                scheme: s.to_string(),
-            });
+        if !SCHEME_RE.is_match(scheme) {
+            return Err(InvalidSchemeSnafu { scheme }.build());
         }
-        Ok(Self(s.to_owned()))
+        Ok(Self(scheme.to_owned()))
     }
 }
 

@@ -1,16 +1,18 @@
 use std::{fmt::Debug, path::PathBuf};
 
+use snafu::Snafu;
+
 use crate::{
     domain::model::{path_buf_pair::PathBufPair, path_like::PathLike},
     error::BoxedError,
 };
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Snafu)]
 pub(crate) enum PathCanonicalizerError {
-    #[error("path not found: {}", path.display())]
+    #[snafu(display("path not found: {}", path.display()))]
     PathNotFound { path: PathBufPair },
-    #[error(transparent)]
-    Backend(#[from] BoxedError),
+    #[snafu(transparent)]
+    Backend { source: BoxedError },
 }
 
 pub(crate) trait PathCanonicalizer: Debug {
