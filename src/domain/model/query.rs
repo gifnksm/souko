@@ -9,7 +9,7 @@ use gix_url::Scheme as GitScheme;
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::domain::model::template::TemplateContext;
+use crate::{domain::model::template::TemplateContext, error::BoxedError};
 
 use super::{scheme::Scheme, template::Template};
 
@@ -28,7 +28,7 @@ pub(crate) enum ParseError {
     InvalidUrl {
         original_query: String,
         expanded_query: String,
-        source: Box<dyn std::error::Error + Send + Sync + 'static>,
+        source: BoxedError,
     },
     #[error("unsupported repository URL syntax {}", ErrorDisplayHelper { original_query, expanded_query })]
     UnsupportedUrlSyntax {

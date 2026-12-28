@@ -1,6 +1,9 @@
 use std::{fs, io, path::Path};
 
-use crate::domain::port::dir_editor::{DirEditor, EnsureDirExistError};
+use crate::{
+    domain::port::dir_editor::{DirEditor, EnsureDirExistError},
+    error::BoxedError,
+};
 
 #[derive(Debug)]
 pub(in crate::infrastructure) struct FsDirEditor {}
@@ -12,10 +15,7 @@ impl FsDirEditor {
 }
 
 impl DirEditor for FsDirEditor {
-    fn is_dir_empty(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn is_dir_empty(&self, path: &Path) -> Result<bool, BoxedError> {
         Ok(fs::read_dir(path)?.next().transpose()?.is_none())
     }
 
@@ -32,10 +32,7 @@ impl DirEditor for FsDirEditor {
         }
     }
 
-    fn ensure_dir_removed(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn ensure_dir_removed(&self, path: &Path) -> Result<bool, BoxedError> {
         let removed = match fs::remove_dir(path) {
             Ok(()) => true,
             Err(err) if err.kind() == io::ErrorKind::NotFound => {
@@ -51,10 +48,7 @@ impl DirEditor for FsDirEditor {
         Ok(removed)
     }
 
-    fn ensure_dir_removed_all(
-        &self,
-        path: &Path,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn ensure_dir_removed_all(&self, path: &Path) -> Result<bool, BoxedError> {
         let removed = match fs::remove_dir_all(path) {
             Ok(()) => true,
             Err(err) if err.kind() == io::ErrorKind::NotFound => {

@@ -16,6 +16,7 @@ use crate::{
         },
         port::repo_cache::{RepoCache, RepoCacheEntry},
     },
+    error::BoxedError,
     util::file,
 };
 
@@ -45,7 +46,7 @@ impl RepoCache for JsonRepoCache {
         path: &dyn PathLike,
         now: Timestamp,
         expire_duration: SignedDuration,
-    ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
+    ) -> Result<(), BoxedError> {
         let mut this = self.0.lock().unwrap();
         this.now = Some(now);
         this.expire_duration = Some(expire_duration);
@@ -59,10 +60,7 @@ impl RepoCache for JsonRepoCache {
         this.cache = JsonCache::default();
     }
 
-    fn persist(
-        &self,
-        path: &dyn PathLike,
-    ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
+    fn persist(&self, path: &dyn PathLike) -> Result<(), BoxedError> {
         let mut this = self.0.lock().unwrap();
         if let (Some(now), Some(expire_duration)) = (this.now, this.expire_duration) {
             this.cache.remove_invalid_repos(&now, expire_duration);

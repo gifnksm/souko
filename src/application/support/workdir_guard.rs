@@ -1,8 +1,11 @@
 use std::{path::PathBuf, sync::Arc};
 
-use crate::domain::{
-    model::path_like::PathLike,
-    port::dir_editor::{DirEditor, EnsureDirExistError},
+use crate::{
+    domain::{
+        model::path_like::PathLike,
+        port::dir_editor::{DirEditor, EnsureDirExistError},
+    },
+    error::BoxedError,
 };
 
 #[derive(Debug)]
@@ -18,7 +21,7 @@ impl WorkdirGuard {
     pub(in super::super) fn create(
         dir_editor: Arc<dyn DirEditor>,
         path: &dyn PathLike,
-    ) -> Result<Self, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    ) -> Result<Self, BoxedError> {
         let mut workdir = Self {
             dir_editor: Arc::clone(&dir_editor),
             created_dirs: vec![],
@@ -61,9 +64,7 @@ impl WorkdirGuard {
         self.leaf_dir_was_created
     }
 
-    pub(in super::super) fn leaf_dir_is_empty(
-        &self,
-    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync + 'static>> {
+    pub(in super::super) fn leaf_dir_is_empty(&self) -> Result<bool, BoxedError> {
         self.dir_editor.is_dir_empty(&self.leaf_dir)
     }
 

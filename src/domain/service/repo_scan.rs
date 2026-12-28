@@ -3,18 +3,21 @@ use std::{
     sync::Arc,
 };
 
-use crate::domain::{
-    model::{
-        path_buf_pair::PathBufPair,
-        repo::{CanonicalRepo, Repo},
-        root::CanonicalRoot,
+use crate::{
+    domain::{
+        model::{
+            path_buf_pair::PathBufPair,
+            repo::{CanonicalRepo, Repo},
+            root::CanonicalRoot,
+        },
+        port::{
+            Ports,
+            dir_walker::{DirEntries, DirEntry, DirWalker},
+            path_canonicalizer::{PathCanonicalizer, PathCanonicalizerError},
+            repo_probe::{RepoProbe, RepoProbeError},
+        },
     },
-    port::{
-        Ports,
-        dir_walker::{DirEntries, DirEntry, DirWalker},
-        path_canonicalizer::{PathCanonicalizer, PathCanonicalizerError},
-        repo_probe::{RepoProbe, RepoProbeError},
-    },
+    error::BoxedError,
 };
 
 #[derive(Debug, Clone)]
@@ -33,7 +36,7 @@ impl RepoScanService {
         }
     }
 
-    pub(crate) fn repos(&self, root: &CanonicalRoot) -> Result<Repos, Box<dyn std::error::Error>> {
+    pub(crate) fn repos(&self, root: &CanonicalRoot) -> Result<Repos, BoxedError> {
         Ok(Repos {
             path_canonicalizer: Arc::clone(&self.path_canonicalizer),
             repo_probe: Arc::clone(&self.repo_probe),
@@ -71,7 +74,7 @@ impl Repos {
 }
 
 impl Iterator for Repos {
-    type Item = Result<OwnedEntry, Box<dyn std::error::Error>>;
+    type Item = Result<OwnedEntry, BoxedError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         let entry = self.port.next()?;
@@ -127,7 +130,7 @@ where
         self.port.is_hidden()
     }
 
-    pub(crate) fn to_repo(&self) -> Result<Option<CanonicalRepo>, Box<dyn std::error::Error>> {
+    pub(crate) fn to_repo(&self) -> Result<Option<CanonicalRepo>, BoxedError> {
         let repo_probe = match self.repo_probe.probe(self.path()) {
             Ok(repo_probe) => repo_probe,
             Err(RepoProbeError::NotARepo) => return Ok(None),

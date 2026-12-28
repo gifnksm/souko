@@ -14,6 +14,7 @@ mod app_dirs;
 mod application;
 mod cli;
 mod domain;
+mod error;
 mod infrastructure;
 mod util;
 
