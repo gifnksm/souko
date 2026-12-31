@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "archive-name": "souko",
+  "dist-packages": [{ "name": "souko", "build-args": [] }],
+  "include": ["README.md", "LICENSE-APACHE", "LICENSE-MIT", "souko.plugin.zsh", "shell/key-bindings.zsh"],
+  "post-build": ["./scripts/dist-post-build"]
+}
